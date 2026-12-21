@@ -840,9 +840,9 @@ export function eventEmitter(): EventEmitterType {
     },
 
     once(eventName: string, handler: Function): CancelableType {
-      const listener = emitter.on(eventName, () => {
+      const listener = emitter.on(eventName, (...args) => {
         listener.cancel();
-        handler();
+        return handler(...args);
       });
 
       return listener;
@@ -856,7 +856,9 @@ export function eventEmitter(): EventEmitterType {
       const promises = [];
 
       if (handlerList) {
-        for (const handler of handlerList) {
+        // iterate over a copy, so a handler that cancels itself (like a once
+        // handler) does not cause the next handler to be skipped
+        for (const handler of [...handlerList]) {
           promises.push(ZalgoPromise.try(() => handler(...args)));
         }
       }
